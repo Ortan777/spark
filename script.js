@@ -1,5 +1,5 @@
 // --- App Configuration ---
-const APP_TITLE = "WellHub";
+const APP_TITLE = "Fluid";
 const GEMINI_MODEL = "gemini-2.5-flash-preview-09-2025";
 // --- GEMINI_API_KEY REMOVED ---
 
@@ -67,6 +67,7 @@ let appState = {
     currentMoodPayload: null, // { mood, context } for chat
     theme: THEMES.default,
     appError: null,
+    newlyEarnedBadge: null
 };
 
 // --- DOM Elements ---
@@ -213,17 +214,38 @@ function renderApp() {
         case 'positive':
             appRoot.innerHTML = renderPositiveScreen() + renderBottomNavBar();
             break;
+        case 'breathing':
+            appRoot.innerHTML = renderBreathingScreen() + renderBottomNavBar();
+            break;
         case 'error':
             appRoot.innerHTML = renderErrorScreen(appState.appError);
             break;
         default:
             appRoot.innerHTML = `<h2>Page not found: ${appState.currentPage}</h2>`;
     }
+    const newPageElement = appRoot.firstElementChild;
+if (newPageElement) {
+    newPageElement.classList.add('animate-page-fade-in');
+}
 
     // After rendering, attach all event listeners for the current page
     attachEventListeners(appState.currentPage);
 }
+    // If there's a new badge, render the modal on top of the page
+    if (appState.newlyEarnedBadge) {
+        appRoot.innerHTML += renderBadgeModal(appState.newlyEarnedBadge);
 
+        // Add listener to close the modal
+        const closeBtn = document.getElementById('badge-modal-close');
+        if (closeBtn) {
+            closeBtn.onclick = () => {
+                // Hide the modal and clear the state
+                document.getElementById('badge-modal').remove();
+                setState({ newlyEarnedBadge: null });
+            };
+        }
+    }
+    // --- END OF BLOCK ---
 // --- Render Functions (HTML String Generators) ---
 
 function renderLoadingSpinner(color = 'border-gray-600') {
@@ -246,7 +268,7 @@ function renderOnboardingScreen() {
     const theme = appState.theme;
     return `
         <div class="flex flex-col items-center justify-center min-h-screen p-6">
-            <div class="w-full max-w-sm text-center bg-white p-8 rounded-3xl shadow-xl">
+            <div class="w-full max-w-sm text-center bg-white p-8 rounded-3xl shadow-2xl animate-slide-in-up">
                 <div class="text-5xl mb-4 ${theme.text}">${ICONS.sparkles}</div>
                 <h1 class="text-3xl font-bold text-gray-800 mb-2">Welcome to ${APP_TITLE}</h1>
                 <p class="text-gray-600 mb-6">Your AI emotional fitness companion.</p>
@@ -307,6 +329,7 @@ function renderHomeScreen() {
     const { theme } = appState;
     const getGreeting = () => {
         const hour = new Date().getHours();
+        console.log("Current hour according to browser:", hour); // <--
         if (hour < 12) return "Good morning";
         if (hour < 18) return "Good afternoon";
         return "Good evening";
@@ -319,6 +342,14 @@ function renderHomeScreen() {
                 
                 <div id="mood-step-1" class="mt-6 animate-fade-in">
                     <h2 class="text-xl text-gray-600 mb-6">How are you feeling right now?</h2>
+                    <div class="flex flex-wrap gap-3 mb-6">
+                        <button
+                            class="nav-button flex-1 px-5 py-3 bg-white bg-opacity-60 text-gray-700 font-medium rounded-full shadow-sm hover:bg-opacity-100 transition-all duration-200"
+                            data-page="breathing"
+                        >
+                            ${ICONS.wind} <span class="ml-2">Breathing Exercise</span>
+                        </button>
+                    </div>
                     <div class="grid grid-cols-1 gap-4">
                         ${MOODS.map(mood => `
                             <button
@@ -414,7 +445,31 @@ function renderCrisisScreen() {
         </main>
     `;
 }
+// --- ADD THIS NEW RENDER FUNCTION ---
+function renderBadgeModal(badgeId) {
+    const badge = BADGE_MAP[badgeId];
+    if (!badge) return '';
 
+    const { theme } = appState;
+
+    return `
+    <div id="badge-modal" class="badge-modal-overlay">
+        <div class="badge-modal-card">
+            <div class="text-8xl text-yellow-500 mb-4">${badge.icon}</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Badge Unlocked!</h2>
+            <h3 class="text-2xl font-medium text-gray-700">${badge.title}</h3>
+            <p class="text-gray-500 mt-2 mb-8">${badge.desc}</p>
+            <button
+                id="badge-modal-close"
+                class="w-full text-white font-bold py-3 px-4 rounded-full shadow-lg transition-colors duration-200 ${theme.btn} animate-click-bounce"
+            >
+                Awesome!
+            </button>
+        </div>
+    </div>
+    `;
+}
+// --- END OF NEW FUNCTION ---
 function renderPositiveScreen() {
     const { theme } = appState;
     const suggestions = [
@@ -452,7 +507,39 @@ function renderPositiveScreen() {
         </main>
     `;
 }
-
+// --- ADD THIS ENTIRE NEW FUNCTION ---
+function renderBreathingScreen() {
+    const { theme } = appState;
+    return `
+        <main class="flex flex-col h-screen pb-20">
+            <div class="p-6 pt-10 flex items-center bg-white bg-opacity-30">
+                <button class="nav-button p-2 rounded-full hover:bg-gray-200 mr-2 text-gray-600" data-page="home">
+                    ${ICONS.chevronLeft}
+                </button>
+                <div class="flex items-center">
+                    <span class="p-3 rounded-full ${theme.bgSec} ${theme.text} mr-3">${ICONS.wind}</span>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800">Box Breathing</h1>
+                        <p class="text-sm text-gray-600">Sync your breath with the guide.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                <div 
+                    id="breathe-visual" 
+                    class="w-48 h-48 ${theme.btn} rounded-full flex items-center justify-center shadow-2xl animate-pulse-breathe"
+                >
+                    <span id="breathe-text" class="text-3xl font-bold text-white transition-all duration-1000">
+                        Inhale
+                    </span>
+                </div>
+                <p class="mt-8 text-xl text-gray-700">Follow the prompts and breathe deeply.</p>
+            </div>
+        </main>
+    `;
+}
+// --- END OF NEW FUNCTION ---
 function renderDashboardScreen() {
     const { userData, theme } = appState;
     if (!userData) return renderLoadingSpinner(); // Handle case where data isn't loaded
@@ -503,7 +590,12 @@ function renderDashboardScreen() {
                 ${streakSection}
                 
                 ${badgesSection}
-                
+                <section>
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Your Moods (Last 7 Days)</h2>
+                    <div class="bg-white p-6 rounded-3xl shadow-lg border border-gray-100">
+                        <canvas id="mood-chart"></canvas>
+                    </div>
+                </section>
                 <section>
                     <h2 class="text-2xl font-bold text-gray-800 mb-4">Gratitude Journal</h2>
                     ${renderGratitudeJournal()}
@@ -737,7 +829,107 @@ function renderChatMessage(message, role, isLoading = false) {
 
 
 // --- Event Handlers ---
+// --- ADD THIS ENTIRE NEW FUNCTION ---
+/**
+ * Renders the mood chart on the dashboard.
+ */
+function renderMoodChart() {
+    const ctx = document.getElementById('mood-chart');
+    if (!ctx) return; // Exit if canvas not found
 
+    const moodHistory = appState.userData.moodHistory || [];
+    
+    // 1. Prepare the data
+    const last7Days = [];
+    const moodCounts = {};
+    const moodEmojis = MOODS.map(m => m.emoji);
+    
+    // Initialize mood counts
+    moodEmojis.forEach(emoji => {
+        moodCounts[emoji] = 0;
+    });
+
+    // Get today and 7 days ago
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(today.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+
+    // 2. Count moods from the last 7 days
+    moodHistory.forEach(entry => {
+        const entryDate = new Date(entry.date);
+        entryDate.setHours(0, 0, 0, 0);
+
+        if (entryDate >= sevenDaysAgo && entryDate <= today) {
+            if (moodCounts[entry.mood] !== undefined) {
+                moodCounts[entry.mood]++;
+            }
+        }
+    });
+
+    // 3. Create the chart
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: moodEmojis, // Emojis as labels
+            datasets: [{
+                label: 'Mood Count',
+                data: Object.values(moodCounts), // The counts for each mood
+                backgroundColor: [
+                    'rgba(147, 51, 234, 0.2)', // Overwhelmed (purple)
+                    'rgba(239, 68, 68, 0.2)',  // Frustrated (red)
+                    'rgba(13, 148, 136, 0.2)', // Sad (teal)
+                    'rgba(107, 114, 128, 0.2)',// Meh (gray)
+                    'rgba(34, 197, 94, 0.2)'   // Good (green)
+                ],
+                borderColor: [
+                    'rgba(147, 51, 234, 1)',
+                    'rgba(239, 68, 68, 1)',
+                    'rgba(13, 148, 136, 1)',
+                    'rgba(107, 114, 128, 1)',
+                    'rgba(34, 197, 94, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false // Hide the legend
+                },
+                tooltip: {
+                    // Custom tooltip to show mood text
+                    callbacks: {
+                        label: function(context) {
+                            const moodEmoji = context.label;
+                            const mood = MOODS.find(m => m.emoji === moodEmoji);
+                            return `${mood.text}: ${context.raw} days`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1 // Only show whole numbers
+                    }
+                },
+                x: {
+                    ticks: {
+                        font: {
+                            size: 24 // Make emojis bigger
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+// --- END OF NEW FUNCTION ---
 function attachEventListeners(page) {
     // Global: Nav buttons
     document.querySelectorAll('.nav-button').forEach(btn => {
@@ -800,8 +992,35 @@ function attachEventListeners(page) {
             }
         });
     }
+    if (page === 'breathing') {
+    const textEl = document.getElementById('breathe-text');
+    if (textEl) {
+        // This function updates the text every 4 seconds to match the 16s animation
+        const breathePrompts = ['Inhale', 'Hold', 'Exhale', 'Hold'];
+        let index = 0;
 
+        // Set initial state
+        textEl.innerText = breathePrompts[index];
+        textEl.style.opacity = 1;
+
+        // Change text every 4 seconds
+        setInterval(() => {
+            index = (index + 1) % 4; // Cycle 0, 1, 2, 3
+
+            // Fade out
+            textEl.style.opacity = 0;
+
+            // Wait for fade out, then change text and fade in
+            setTimeout(() => {
+                textEl.innerText = breathePrompts[index];
+                textEl.style.opacity = 1;
+            }, 1000); // 1s fade
+        }, 4000); // 4s per step
+    }
+}
+// --- END OF NEW BLOCK ---
     if (page === 'dashboard') {
+        renderMoodChart();
         // Journal
         document.getElementById('journal-form').onsubmit = handleJournalSubmit;
         const summaryBtn = document.getElementById('journal-ai-summary-btn');
@@ -923,12 +1142,23 @@ async function handleContextSelection(context) {
     const newMoodEntry = { mood, context, date: today.toISOString() };
     const newHistory = [newMoodEntry, ...appState.userData.moodHistory];
 
-    await saveUserData({
-        streak: newStreak,
-        lastCheckIn: today.toISOString(),
-        moodHistory: newHistory,
-        badges: newBadges
-    });
+    let earnedBadgeId = null;
+if (newStreak === 3 && !appState.userData.badges.includes('mindful_novice')) earnedBadgeId = 'mindful_novice';
+if (newStreak === 7 && !appState.userData.badges.includes('mindful_adept')) earnedBadgeId = 'mindful_adept';
+
+await saveUserData({
+    streak: newStreak,
+    lastCheckIn: today.toISOString(),
+    moodHistory: newHistory,
+    badges: newBadges
+});
+
+// Navigate to chat AND show modal if one was earned
+setState({ 
+    currentPage: 'chat',
+    newlyEarnedBadge: earnedBadgeId 
+});
+return; // Return early to prevent double setState
 
     // Navigate to chat
     setState({ currentPage: 'chat' });
@@ -990,7 +1220,7 @@ async function handleJournalSummary() {
     const outputEl = document.getElementById('journal-ai-summary-output');
     
     btn.disabled = true;
-    btn.innerHTML = renderLoadingSpinner('border-gray-500');
+    btn.innerHTML = renderLoadingSpinner(appState.theme.text);
     outputEl.classList.add('hidden');
 
     try {
@@ -1035,13 +1265,38 @@ async function handleAiChatSubmit(message) {
     if (message === null && appState.currentMoodPayload) {
         // This is the initial prompt
         const { mood, context } = appState.currentMoodPayload;
+
+        // --- NEW: Build the AI's "Long-Term Memory" ---
+        const journalSummary = (appState.userData.journalEntries || [])
+            .slice(0, 3) // Get last 3 entries
+            .map(e => `- ${e.text.replace('[AI Chat]', '(Past chat)')}`) // Format them
+            .join('\n');
+            
+        const goalSummary = (appState.userData.goals || [])
+            .filter(g => !g.completed) // Get active goals
+            .map(g => `- ${g.text}`)
+            .join('\n');
+
+        // Create the new prompt with memory included
         prompt = `
+            You are WellHub, a friendly and empathetic wellness AI.
+            Here is some context about the user you are talking to:
+            
+            Their recent journal entries (which may include past chats):
+            ${journalSummary || "None"}
+            
+            Their active goals:
+            ${goalSummary || "None"}
+
             The user just checked in. They are feeling "${mood}" about "${context}".
             Start the conversation.
             1. Validate their feeling.
             2. Ask a gentle, open-ended question to help them explore it.
+            3. If relevant, gently connect your question to their past goals or journal entries.
             Keep your first message brief (2-3 sentences).
         `;
+        // --- END OF NEW MEMORY CODE ---
+
         appState.currentMoodPayload = null; // Clear payload
     } else {
         // This is a follow-up message
@@ -1114,7 +1369,7 @@ async function handleGoalAiRefine() {
     if (!goalText) return;
 
     btn.disabled = true;
-    btn.innerHTML = renderLoadingSpinner('border-gray-500');
+    btn.innerHTML = renderLoadingSpinner(appState.theme.text);
     suggestionsEl.classList.add('hidden');
     suggestionsEl.innerHTML = '';
     

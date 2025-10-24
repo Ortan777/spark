@@ -50,3 +50,107 @@ body, html {
 .bounce-1 { animation: bounce-dot 1.4s infinite ease-in-out both; animation-delay: -0.32s; }
 .bounce-2 { animation: bounce-dot 1.4s infinite ease-in-out both; animation-delay: -0.16s; }
 .bounce-3 { animation: bounce-dot 1.4s infinite ease-in-out both; }
+
+/* --- Add this to style.css --- */
+
+/* 3. For Breathing Exercise */
+@keyframes pulseBreathe {
+    0% { transform: scale(1); opacity: 0.8; }
+    25% { transform: scale(1.15); opacity: 1; } /* Inhale */
+    50% { transform: scale(1.15); opacity: 1; } /* Hold */
+    75% { transform: scale(1); opacity: 0.8; } /* Exhale */
+    100% { transform: scale(1); opacity: 0.8; } /* Hold */
+}
+.animate-pulse-breathe {
+    animation: pulseBreathe 16s ease-in-out infinite;
+}
+
+/* --- Add these to style.css --- */
+
+/* 1. For chat bubbles appearing */
+@keyframes bubbleIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+.animate-bubble-in {
+    /* Apply the animation */
+    animation: bubbleIn 0.4s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    /* Set where the "zoom" comes from */
+    transform-origin: bottom left;
+}
+.animate-bubble-in.user-bubble {
+    /* Make user bubbles come from the other side */
+    transform-origin: bottom right;
+}
+
+/* 2. For a "click bounce" on buttons */
+@keyframes clickBounce {
+    0% { transform: scale(1); }
+    50% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+}
+.animate-click-bounce {
+    animation: clickBounce 0.2s ease-in-out;
+}
+
+/* 4. For Onboarding Card */
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(40px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.animate-slide-in-up {
+    animation: slideInUp 0.6s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+/* 5. For Page Transitions */
+@keyframes pageFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+.animate-page-fade-in {
+    animation: pageFadeIn 0.3s ease-out forwards;
+}
+/* 6. For Badge Modal */
+.badge-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    animation: pageFadeIn 0.3s ease-out forwards; /* Reuse fade-in */
+}
+
+@keyframes badgeSpinIn {
+    from {
+        opacity: 0;
+        transform: scale(0.5) rotate(-180deg);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+.badge-modal-card {
+    background: white;
+    border-radius: 24px;
+    padding: 2.5rem;
+    text-align: center;
+    width: 90%;
+    max-width: 380px;
+    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    animation: badgeSpinIn 0.6s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
